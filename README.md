@@ -18,7 +18,7 @@ A Python text analysis tool with a CLI and reusable analysis class.
 ## Installation
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/FelipeSavazii/Text-Analyzer
 cd text-analyzer
 ```
 
