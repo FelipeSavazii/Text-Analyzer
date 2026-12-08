@@ -1,4 +1,5 @@
 import argparse
+import sys
 from analyzer import TextAnalyzer
 
 RESULT_TEMPLATES = {
@@ -31,9 +32,9 @@ def parse_arguments() -> argparse.Namespace:
 
     parser.add_argument(
         "-o", "--option",
-        nargs='+',
-        choices=["number_of_words", "distinct_words", "unique_words", "repeated_words", "most_frequent_words", "average_length", "frequency"],
-        help='One or more options to be analyzed: "number_of_words", "distinct_words", "unique_words", "repeated_words", "most_frequent_words", "average_length" or "frequency".'
+        nargs="+",
+        choices=list(RESULT_TEMPLATES.keys()),
+        help=f"One or more options to be analyzed: {', '.join(list(RESULT_TEMPLATES.keys())[:-1])} or {list(RESULT_TEMPLATES.keys())[-1]}."
     )
 
     args = parser.parse_args()
@@ -42,7 +43,7 @@ def parse_arguments() -> argparse.Namespace:
 
 def get_text(args: argparse.Namespace) -> str:
     if args.file is not None:
-        with open(args.file, 'r', encoding="utf-8") as f:
+        with open(args.file, "r", encoding="utf-8") as f:
             text = f.read()
     elif args.text is not None:
         text = args.text
@@ -51,7 +52,7 @@ def get_text(args: argparse.Namespace) -> str:
 
     return text
 
-def format_result(opt: str, result: int | float | list[str] | list[tuple[str, int]] | dict[str, int]) -> str:
+def format_result(opt: str, result: int | float | tuple[str, ...] | tuple[tuple[str, int], ...] | dict[str, int]) -> str:
     formatted_result = RESULT_TEMPLATES[opt]
     formatted_content = {}
 
@@ -75,23 +76,28 @@ def display_results(analyzer: TextAnalyzer, option: list[str] | None) -> None:
     if option:
         options = option
     else:
-        options = ["number_of_words", "distinct_words", "unique_words", "repeated_words", "most_frequent_words", "average_length", "frequency"]
+        options = list(RESULT_TEMPLATES.keys())
 
     for opt in options:
         result = getattr(analyzer, opt)
         print(format_result(opt, result))
 
-def run_cli() -> None:
+def run_cli() -> int:
     try:
         args = parse_arguments()
         text = get_text(args)
         analyzer = TextAnalyzer(text)
         display_results(analyzer, args.option)
+        return 0
     except FileNotFoundError:
-        print("Error: The specified file could not be found.")
+        print("Error: The specified file could not be found.", file=sys.stderr)
+        return 1
     except PermissionError:
-        print("Error: Permission denied. Unable to read the specified file.")
+        print("Error: Permission denied. Unable to read the specified file.", file=sys.stderr)
+        return 1
     except UnicodeDecodeError:
-        print("Error: Unable to decode the file. Please make sure it is UTF-8 encoded.")
+        print("Error: Unable to decode the file. Please make sure it is UTF-8 encoded.", file=sys.stderr)
+        return 1
     except Exception as e:
-        print(f"Error: An unknown error occurred. Complete error: {e}")
+        print(f"Error: An unknown error occurred. Complete error: {e}", file=sys.stderr)
+        return 1

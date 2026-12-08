@@ -46,31 +46,6 @@ Use `--help` to see all available arguments and options.
 
 ### Python API
 
-
-```py
-from analyzer import TextAnalyzer
-
-text = "Do you like Python? I like Python!"
-
-analyzer = TextAnalyzer(text)
-
-analyzer.show_analysis()
-```
-
-```console
-Analyzed text: "Do you like Python? I like Python!"
-
-- Number of words: 7
-- Distinct words: do you like python i
-- Unique words: do you i
-- Repeated words: like python
-- Most frequent words: like python
-- Average length: 3.71
-- Frequency:
- • like: 2
- • python: 2
-```
-
 ```py
 from analyzer import TextAnalyzer
 

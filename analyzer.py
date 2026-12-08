@@ -1,3 +1,5 @@
+from functools import cached_property
+from types import MappingProxyType
 import re
 
 NORMALIZATION_PATTERN = re.compile(
@@ -14,30 +16,34 @@ NORMALIZATION_PATTERN = re.compile(
 
 class TextAnalyzer:
     def __init__(self, text: str) -> None:
-        self.text = text
+        self.__text = text
         self.__frequency = self.analyze_frequency()
 
     @property
+    def text(self) -> str:
+        return self.__text
+
+    @cached_property
     def number_of_words(self) -> int:
         return sum(self.__frequency.values())
 
-    @property
-    def distinct_words(self) -> list[str]:
-        return [word[0] for word in self.__frequency.items()]
+    @cached_property
+    def distinct_words(self) -> tuple[str, ...]:
+        return tuple(self.__frequency)
 
-    @property
-    def unique_words(self) -> list[str]:
-        return [word for word, count in self.__frequency.items() if count == 1]
+    @cached_property
+    def unique_words(self) -> tuple[str, ...]:
+        return tuple(word for word, count in self.__frequency.items() if count == 1)
 
-    @property
-    def repeated_words(self) -> list[tuple[str, int]]:
-        return [(word, count) for word, count in self.__frequency.items() if count > 1]
+    @cached_property
+    def repeated_words(self) -> tuple[tuple[str, int], ...]:
+        return tuple((word, count) for word, count in self.__frequency.items() if count > 1)
 
-    @property
-    def most_frequent_words(self) -> list[tuple[str, int]]:
+    @cached_property
+    def most_frequent_words(self) -> tuple[tuple[str, int], ...]:
         most_frequent_words = []
         repetitions = 0
-        for word in sorted(self.repeated_words, key=lambda x: x[1], reverse=True):
+        for word in self.frequency.items():
             if most_frequent_words:
                 if word[1] != repetitions:
                     break
@@ -46,9 +52,9 @@ class TextAnalyzer:
             else:
                 most_frequent_words.append(word)
                 repetitions = word[1]
-        return most_frequent_words
+        return tuple(most_frequent_words)
 
-    @property
+    @cached_property
     def average_length(self) -> float:
         total_length = 0
 
@@ -58,20 +64,20 @@ class TextAnalyzer:
         for word, weight in self.__frequency.items():
             total_length += len(word) * weight
 
-        total_length = total_length / self.number_of_words
+        average = total_length / self.number_of_words
         
-        return round(total_length, 2)
+        return round(average, 2)
 
     @property
-    def frequency(self) -> dict[str, int]:
-        return dict(sorted(self.__frequency.items(), key=lambda item: item[1], reverse=True))
+    def frequency(self) -> MappingProxyType[str, int]:
+        return MappingProxyType(self.__frequency)
 
     def analyze_frequency(self) -> dict[str, int]:
         frequency = {}
 
-        for word in re.sub(NORMALIZATION_PATTERN, " ", self.text.lower()).split():
+        for word in re.sub(NORMALIZATION_PATTERN, " ", self.__text.lower()).split():
             word = word.strip("'’")
             if word:
                 frequency[word] = frequency.get(word, 0) + 1
 
-        return frequency
+        return dict(sorted(frequency.items(), key=lambda item: item[1], reverse=True))
